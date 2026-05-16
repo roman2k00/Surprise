@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Сердце любви | Котик на фоне звёзд</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 30% 40%, #0a0f18, #03060b);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Quicksand', 'Pacifico', cursive, 'Brush Script MT', sans-serif;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Звёздный фон */
+        .starry-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: transparent;
+        }
+        .star {
+            position: absolute;
+            background-color: #fffbe3;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle 3s infinite alternate;
+            box-shadow: 0 0 6px rgba(255,220,150,0.8);
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(1);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+
+        /* Главная карточка */
+        .magic-card {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 64px;
+            padding: 18px 18px 26px;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,200,0.1);
+            width: 100%;
+            max-width: 760px;
+            transition: 0.2s;
+            z-index: 2;
+            border: 1px solid rgba(255,200,180,0.25);
+        }
+
+        .canvas-area {
+            background: #1a0e1c;
+            border-radius: 48px;
+            padding: 8px;
+            box-shadow: inset 0 0 0 1px rgba(255,180,150,0.3), 0 10px 25px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 42px;
+            background: #140b16;
+            cursor: pointer;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+            position: relative;
+            z-index: 5;
+        }
+
+        /* Кнопка запуска */
+        .launch-btn {
+            display: block;
+            margin: 28px auto 14px auto;
+            background: linear-gradient(125deg, #ff2b5c, #ff6b8f, #ff3b6f);
+            border: none;
+            padding: 16px 24px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: inherit;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+            border-radius: 80px;
+            cursor: pointer;
+            box-shadow: 0 10px 22px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,235,200,0.7);
+            letter-spacing: 2px;
+            transition: 0.12s linear;
+            width: 85%;
+            max-width: 320px;
+            z-index: 3;
+            position: relative;
+        }
+
+        .launch-btn:active {
+            transform: scale(0.96);
+            background: linear-gradient(125deg, #ff1f55, #ff5a82);
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-top: 18px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 10px 20px;
+            color: #ffe6f0;
+            flex-wrap: wrap;
+            gap: 12px;
+            border: 1px solid rgba(255,140,110,0.3);
+        }
+
+        .counter-badge {
+            background: #ffd0df;
+            color: #ac2f4e;
+            padding: 6px 18px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            font-family: monospace;
+        }
+
+        .reset-tip {
+            background: rgba(0,0,0,0.5);
+            border-radius: 40px;
+            padding: 6px 18px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .reset-tip:active {
+            background: #ff8faa;
+            color: #2a0a1c;
+        }
+
+        @media (max-width: 600px) {
+            .launch-btn { font-size: 1.4rem; padding: 12px 16px; width: 90%;}
+            .info-bar { font-size: 0.8rem; padding: 8px 14px;}
+            .counter-badge { font-size: 1.1rem;}
+        }
+    </style>
+</head>
+<body>
+<div class="starry-bg" id="starsContainer"></div>
+
+<div class="magic-card">
+    <div class="canvas-area">
+        <canvas id="heartCanvas" width="700" height="700" style="width:100%; height:auto; max-width:700px; aspect-ratio:1/1"></canvas>
+    </div>
+    <button class="launch-btn" id="startAnimationBtn">💖 ЗАПУСТИТЬ СЕРДЦЕ 💖</button>
+    <div class="info-bar">
+        <span>✨ Котик на фоне ✨ наблюдает за любовью</span>
+        <span class="counter-badge" id="messageCounter">0</span>
+        <div class="reset-tip" id="resetBtn">🗑️ Очистить</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- ЗВЁЗДЫ НА ФОНЕ ----------
+        function createStars() {
+            const container = document.getElementById('starsContainer');
+            container.innerHTML = '';
+            const starCount = 170;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                const size = 2 + Math.random() * 5;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 5 + 's';
+                star.style.animationDuration = 1.8 + Math.random() * 3 + 's';
+                container.appendChild(star);
+            }
+        }
+        createStars();
+        
+        // ---------- ОСНОВНОЙ КОД СЕРДЦА + КОТИК НА ХОЛСТЕ (ФОН) ----------
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startAnimationBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const counterSpan = document.getElementById('messageCounter');
+        
+        const SIZE = 700;
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        
+        let loveMessages = [];
+        let animationActive = false;
+        let animationFrameId = null;
+        let lastFrameTime = 0;
+        let accumulated = 0;
+        
+        const PHRASES_PER_SECOND = 8.2;   // медленное, красивое появление
+        let maxMessagesTarget = 980;       // плотное сердце
+        
+        // Фразы любви
+        const loveVariants = [
+            "I love you", "I Love You", "i love you", "❤ I love you", "I ❤️ U", 
+            "I love you!", "love you", "I Love U", "💖 I love you", "I L💖VE YOU",
+            "I love you", "I lOvE yOu", "I LOVE YOU", "✨ I love you", "I love you ~",
+            "Je t'aime", "Ich liebe dich", "愛してる", "사랑해", "Te amo", 
+            "❤️ love you", "I adore you", "💗 love you", "люблю тебя", "you are my heart",
+            "I love you ❤️", "Love you!!!", "I love", "love u"
+        ];
+        
+        function getRandomLoveText() {
+            const idx = Math.floor(Math.random() * loveVariants.length);
+            return loveVariants[idx];
+        }
+        
+        // ГЕОМЕТРИЯ СЕРДЦА
+        const SCALE = 14.6;
+        const centerX = SIZE/2;
+        const centerY = SIZE/2;
+        
+        function getHeartPoint(t) {
+            const xRaw = 16 * Math.pow(Math.sin(t), 3);
+            const yRaw = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+            const finalY = -yRaw;
+            return { x: xRaw * SCALE + centerX, y: finalY * SCALE + centerY };
+        }
+        
+        function getRandomPointInsideHeart() {
+            const t = Math.random() * Math.PI * 2;
+            const borderPoint = getHeartPoint(t);
+            const dx = borderPoint.x - centerX;
+            const dy = borderPoint.y - centerY;
+            const distToBorder = Math.hypot(dx, dy);
+            if (distToBorder < 0.5) return { x: borderPoint.x, y: borderPoint.y };
+            
+            let rFactor;
+            const randStyle = Math.random();
+            if (randStyle < 0.55) {
+                rFactor = 0.78 + Math.random() * 0.22;
+            } else if (randStyle < 0.82) {
+                rFactor = 0.48 + Math.random() * 0.28;
+            } else {
+                rFactor = 0.22 + Math.random() * 0.25;
+            }
+            
+            let newX = centerX + dx * rFactor;
+            let newY = centerY + dy * rFactor;
+            const jitter = 1.7;
+            newX += (Math.random() - 0.5) * jitter;
+            newY += (Math.random() - 0.5) * jitter;
+            newX = Math.min(SIZE - 16, Math.max(16, newX));
+            newY = Math.min(SIZE - 16, Math.max(16, newY));
+            return { x: newX, y: newY };
+        }
+        
+        function generateSingleLoveMessage() {
+            let pos = getRandomPointInsideHeart();
+            let baseSize = 9 + Math.floor(Math.random() * 15);
+            const distToCenter = Math.hypot(pos.x - centerX, pos.y - centerY);
+            const maxHeartRadius = 210;
+            let perspective = 1.0;
+            if (distToCenter > maxHeartRadius * 0.7) perspective = 1.12;
+            else if (distToCenter < maxHeartRadius * 0.28) perspective = 0.9;
+            let finalSize = Math.floor(baseSize * perspective);
+            finalSize = Math.min(26, Math.max(8, finalSize));
+            let rotation = (Math.random() - 0.5) * 24;
+            if (Math.random() > 0.9) rotation += (Math.random() - 0.5) * 12;
+            let opacity = 0.75 + Math.random() * 0.25;
+            const text = getRandomLoveText();
+            return {
+                x: pos.x, y: pos.y, fontSize: finalSize, rotation: rotation, opacity: opacity, text: text
+            };
+        }
+        
+        function addBatch(batchSize) {
+            let added = 0;
+            for (let i = 0; i < batchSize; i++) {
+                if (loveMessages.length >= maxMessagesTarget) { stopAnimation(); break; }
+                loveMessages.push(generateSingleLoveMessage());
+                added++;
+            }
+            if (added > 0) { renderCanvas(); updateCounter(); }
+            if (loveMessages.length >= maxMessagesTarget && animationActive) stopAnimation();
+        }
+        
+        function stopAnimation() {
+            if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+            animationActive = false;
+        }
+        
+        function startFreshAnimation() {
+            if (animationActive) stopAnimation();
+            loveMessages = [];
+            renderCanvas();  // очистит и нарисует фон с котиком
+            updateCounter();
+            animationActive = true;
+            let lastFrameTime = performance.now();
+            let accumulated = 0;
+            const perSecond = PHRASES_PER_SECOND;
+            function step(now) {
+                if (!animationActive) return;
+                if (loveMessages.length >= maxMessagesTarget) { stopAnimation(); return; }
+                let delta = Math.min(0.05, (now - lastFrameTime) / 1000);
+                if (delta > 0) {
+                    let ideal = perSecond * delta;
+                    accumulated += ideal;
+                    let toAdd = Math.floor(accumulated);
+                    if (toAdd > 0) {
+                        toAdd = Math.min(toAdd, 3);
+                        addBatch(toAdd);
+                        accumulated -= toAdd;
+                    }
+                }
+                lastFrameTime = now;
+                if (animationActive && loveMessages.length < maxMessagesTarget) {
+                    animationFrameId = requestAnimationFrame(step);
+                } else { if (loveMessages.length >= maxMessagesTarget) stopAnimation(); animationFrameId = null; }
+            }
+            lastFrameTime = performance.now();
+            accumulated = 0;
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animationFrameId = requestAnimationFrame(step);
+        }
+        
+        function resetAndStop() {
+            if (animationActive) stopAnimation();
+            loveMessages = [];
+            renderCanvas();
+            updateCounter();
+        }
+        
+        // ***** КОТИК НА ЗАДНЕМ ФОНЕ (РИСУЕТСЯ ПЕРВЫМ) *****
+        function drawBackgroundCat() {
+            // Полупрозрачный силуэт котика в центре фона, за сердцем
+            // Рисуем кота большим, но деликатным, чтобы не перебивать сердечко, но было видно как фон
+            ctx.save();
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 0.45;   // полупрозрачный, создаёт атмосферу
+            
+            // Тело кота (большое, внизу холста, но чтобы попадало за сердце)
+            // Координаты относительно центра сердца: сместим чуть ниже и в центр
+            const catX = centerX;
+            const catY = centerY + 40;
+            
+            // Туловище (овал)
+            ctx.beginPath();
+            ctx.ellipse(catX, catY + 10, 75, 60, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "#947c6b";
+            ctx.fill();
+            ctx.strokeStyle = "#6b4e3a";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            
+            // Голова
+            ctx.beginPath();
+            ctx.ellipse(catX, catY - 20, 52, 48, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "#b38b72";
+            ctx.fill();
+            ctx.stroke();
+            
+            // Уши
+            ctx.beginPath();
+            ctx.moveTo(catX - 44, catY - 52);
+            ctx.lineTo(catX - 68, catY - 88);
+            ctx.lineTo(catX - 28, catY - 68);
+            ctx.fillStyle = "#b38b72";
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(catX + 44, catY - 52);
+            ctx.lineTo(catX + 68, catY - 88);
+            ctx.lineTo(catX + 28, catY - 68);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Внутренние уши
+            ctx.beginPath();
+            ctx.moveTo(catX - 42, catY - 54);
+            ctx.lineTo(catX - 60, catY - 81);
+            ctx.lineTo(catX - 32, catY - 66);
+            ctx.fillStyle = "#e7b094";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(catX + 42, catY - 54);
+            ctx.lineTo(catX + 60, catY - 81);
+            ctx.lineTo(catX + 32, catY - 66);
+            ctx.fill();
+            
+            // Глаза (добрые)
+            ctx.fillStyle = "#282012";
+            ctx.beginPath();
+            ctx.arc(catX - 20, catY - 32, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(catX + 20, catY - 32, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#FFF7E8";
+            ctx.beginPath();
+            ctx.arc(catX - 23, catY - 35, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(catX + 17, catY - 35, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Носик и ротик
+            ctx.fillStyle = "#FF8A6F";
+            ctx.beginPath();
+            ctx.ellipse(catX, catY - 19, 5, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(catX - 8, catY - 16);
+            ctx.quadraticCurveTo(catX, catY - 10, catX + 8, catY - 16);
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = "#573e2a";
+            ctx.stroke();
+            
+            // Усы
+            ctx.beginPath();
+            ctx.moveTo(catX - 28, catY - 23);
+            ctx.lineTo(catX - 52, catY - 28);
+            ctx.moveTo(catX - 28, catY - 18);
+            ctx.lineTo(catX - 52, catY - 18);
+            ctx.moveTo(catX + 28, catY - 23);
+            ctx.lineTo(catX + 52, catY - 28);
+            ctx.moveTo(catX + 28, catY - 18);
+            ctx.lineTo(catX + 52, catY - 18);
+            ctx.stroke();
+            
+            // Лапки
+            ctx.fillStyle = "#a67c62";
+            ctx.beginPath();
+            ctx.ellipse(catX - 38, catY + 44, 15, 18, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(catX + 38, catY + 44, 15, 18, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Хвост
+            ctx.beginPath();
+            ctx.moveTo(catX + 68, catY + 28);
+            ctx.quadraticCurveTo(catX + 100, catY + 15, catX + 95, catY - 10);
+            ctx.lineTo(catX + 84, catY - 6);
+            ctx.quadraticCurveTo(catX + 84, catY + 10, catX + 68, catY + 24);
+            ctx.fillStyle = "#b38b72";
+            ctx.fill();
+            ctx.stroke();
+            
+            // Сердечко рядом с котом (маленькое, декоративное)
+            ctx.globalAlpha = 0.7;
+            ctx.fillStyle = "#ff8899";
+            ctx.beginPath();
+            const hx = catX + 78, hy = catY - 45;
+            ctx.moveTo(hx, hy + 5);
+            ctx.bezierCurveTo(hx - 5, hy - 2, hx - 12, hy + 6, hx, hy + 14);
+            ctx.bezierCurveTo(hx + 12, hy + 6, hx + 5, hy - 2, hx, hy + 5);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // ОСНОВНАЯ ОТРИСОВКА (фон + котик + сердечко из надписей)
+        function renderCanvas() {
+            if (!ctx) return;
+            
+            // 1. Тёмный фон холста (градиент ночного неба)
+            const grad = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+            grad.addColorStop(0, '#20132a');
+            grad.addColorStop(1, '#0f0817');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, SIZE, SIZE);
+            
+            // 2. РИСУЕМ КОТИКА НА ФОНЕ (за сердцем)
+            drawBackgroundCat();
+            
+            // 3. Лёгкая полупрозрачная дымка, чтобы надписи выделялись, но котик оставался видимым
+            ctx.fillStyle = "rgba(15, 8, 20, 0.2)";
+            ctx.fillRect(0, 0, SIZE, SIZE);
+            
+            // 4. Все надписи "I love you" поверх фона, формирующие сердце
+            for (let msg of loveMessages) {
+                ctx.save();
+                ctx.translate(msg.x, msg.y);
+                ctx.rotate(msg.rotation * Math.PI / 180);
+                ctx.font = `${msg.fontSize}px 'Segoe UI', 'Quicksand', 'Pacifico', cursive, 'Brush Script MT'`;
+                ctx.shadowColor = "rgba(255, 70, 110, 0.6)";
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+                ctx.globalAlpha = msg.opacity;
+                const hue = 345 + (Math.random() * 14 - 4);
+                const sat = 72 + Math.floor(Math.random() * 18);
+                const light = 60 + Math.floor(Math.random() * 20);
+                ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(msg.text, 0, 0);
+                ctx.shadowBlur = 1.5;
+                ctx.lineWidth = 0.7;
+                ctx.strokeStyle = "rgba(255,210,180,0.8)";
+                ctx.strokeText(msg.text, 0, 0);
+                ctx.restore();
+            }
+            
+            // 5. Полупрозрачный контур сердца, чтобы усилить форму (деликатно)
+            ctx.save();
+            ctx.globalAlpha = 0.19;
+            ctx.beginPath();
+            for (let t = 0; t <= Math.PI * 2; t += 0.05) {
+                let pt = getHeartPoint(t);
+                if (t === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = "#ff88aa";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = "#492536";
+            ctx.fill();
+            ctx.restore();
+            
+            // 6. Искры и магия вокруг сердца
+            ctx.globalAlpha = 0.28;
+            for (let i = 0; i < 70; i++) {
+                let angle = Math.random() * Math.PI * 2;
+                let rad = 295 + Math.random() * 42;
+                let sx = centerX + Math.cos(angle) * rad;
+                let sy = centerY + Math.sin(angle) * rad * 0.88;
+                ctx.beginPath();
+                ctx.arc(sx, sy, Math.random() * 2.5 + 0.6, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255, 170, 150, ${0.3+Math.random()*0.3})`;
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+        
+        function updateCounter() {
+            counterSpan.innerText = loveMessages.length;
+        }
+        
+        function initEmpty() {
+            loveMessages = [];
+            renderCanvas();
+            updateCounter();
+        }
+        
+        // СОБЫТИЯ
+        startBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (animationActive) stopAnimation();
+            loveMessages = [];
+            renderCanvas();
+            updateCounter();
+            startFreshAnimation();
+        });
+        
+        resetBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetAndStop();
+        });
+        
+        canvas.addEventListener('dblclick', (e) => e.preventDefault());
+        initEmpty();
+        console.log("💖 Тёмная романтика + котик на заднем плане: сердце из признаний появляется поверх кота!");
+    })();
+</script>
+</body>
+</html>
